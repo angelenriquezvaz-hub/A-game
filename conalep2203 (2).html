@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CONALEP 2203</title>
+<meta name="theme-color" content="#050a14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CONALEP 2203">
+<link id="manifest-link" rel="manifest">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a14;
+    --bg2: #0a1426;
+    --bg3: #0f1e3a;
+    --accent: #00d4ff;
+    --accent2: #0088cc;
+    --accent3: #00ff88;
+    --danger: #ff4466;
+    --warn: #ffaa00;
+    --text: #e0f0ff;
+    --text2: #7090b0;
+    --card: #0d1a2e;
+    --border: #1a3050;
+    --glow: 0 0 20px rgba(0,212,255,0.3);
+    --glow2: 0 0 40px rgba(0,212,255,0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    position: relative;
+    font-size: 15px;
+  }
+
+  /* ─── LOADING SCREEN ─── */
+  #loader {
+    position: fixed; inset: 0; z-index: 9999;
+    background: #000;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 24px;
+  }
+  .loader-logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px; letter-spacing: 6px;
+    color: var(--accent);
+    text-transform: uppercase;
+    animation: pulseText 1.5s ease-in-out infinite;
+  }
+  .loader-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px; font-weight: 900;
+    letter-spacing: 4px;
+    color: #fff;
+    text-shadow: 0 0 30px var(--accent);
+    text-align: center; line-height: 1.4;
+  }
+  .loader-bar-wrap {
+    width: 220px; height: 3px;
+    background: #111; border-radius: 99px; overflow: hidden;
+  }
+  .loader-bar {
+    height: 100%; width: 0;
+    background: linear-gradient(90deg, var(--accent2), var(--accent), var(--accent3));
+    border-radius: 99px;
+    animation: loadBar 4.8s ease forwards;
+  }
+  .loader-hexgrid {
+    position: absolute; inset: 0; pointer-events: none;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='52'%3E%3Cpolygon points='30,2 58,17 58,47 30,62 2,47 2,17' fill='none' stroke='%2300d4ff' stroke-width='1'/%3E%3C/svg%3E");
+    background-size: 60px 52px;
+  }
+  .loader-fade-out { animation: fadeOut 0.5s ease forwards; }
+  @keyframes loadBar { 0%{width:0} 100%{width:100%} }
+  @keyframes pulseText { 0%,100%{opacity:0.6} 50%{opacity:1} }
+  @keyframes fadeOut { to{opacity:0;pointer-events:none} }
+
+  /* ─── APP SHELL ─── */
+  #app { height: 100vh; display: flex; flex-direction: column; }
+  .app-header {
+    background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px 10px;
+    display: flex; align-items: center; gap: 10px;
+    position: relative; z-index: 10;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.5);
+  }
+  .app-header-icon {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 16px; box-shadow: var(--glow);
+  }
+  .app-header-text h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px; font-weight: 700; letter-spacing: 2px; color: var(--accent);
+  }
+  .app-header-text p { font-size: 11px; color: var(--text2); letter-spacing: 1px; }
+  .header-time {
+    margin-left: auto;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px; font-weight: 700; color: var(--accent3);
+    text-shadow: 0 0 10px var(--accent3);
+  }
+
+  /* ─── PAGES ─── */
+  .pages { flex: 1; overflow: hidden; position: relative; }
+  .page {
+    position: absolute; inset: 0;
+    overflow-y: auto; padding: 16px 14px 80px;
+    display: none; opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .page.active { display: block; opacity: 1; }
+  .page::-webkit-scrollbar { width: 3px; }
+  .page::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  /* ─── BOTTOM NAV ─── */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(5,10,20,0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex; z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-btn {
+    flex: 1; padding: 10px 4px 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    border: none; background: transparent; cursor: pointer;
+    color: var(--text2); font-family: 'Rajdhani', sans-serif;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.5px;
+    text-transform: uppercase; transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn.active::before {
+    content: ''; position: absolute; top: 0; left: 20%; right: 20%;
+    height: 2px; background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+    border-radius: 0 0 4px 4px;
+  }
+  .nav-icon { font-size: 20px; transition: transform 0.2s; }
+  .nav-btn.active .nav-icon { transform: scale(1.15); }
+  .nav-badge {
+    position: absolute; top: 8px; right: calc(50% - 16px);
+    background: var(--danger); color: #fff;
+    font-size: 8px; font-weight: 700; border-radius: 99px;
+    min-width: 14px; height: 14px; display: flex; align-items: center; justify-content: center;
+    padding: 0 3px; display: none;
+  }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px;
+    margin-bottom: 12px;
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 1px; background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.4;
+  }
+  .card-label {
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text2); margin-bottom: 8px; font-weight: 600;
+  }
+  .card-title { font-size: 17px; font-weight: 700; line-height: 1.3; color: var(--text); }
+  .card-sub { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+  /* ─── PAGE: CLASE ─── */
+  .clase-now {
+    background: linear-gradient(135deg, rgba(0,136,204,0.15), rgba(0,212,255,0.08));
+    border-color: var(--accent2);
+  }
+  .clase-now::before { opacity: 1; }
+  .clase-now .card-label { color: var(--accent); }
+  .clase-now .card-title { color: var(--accent); text-shadow: 0 0 20px rgba(0,212,255,0.3); }
+  .clase-prev { border-color: rgba(255,255,255,0.06); opacity: 0.6; }
+  .clase-next { border-color: var(--accent3); }
+  .clase-next .card-label { color: var(--accent3); }
+  .clase-next .card-title { color: var(--accent3); }
+  .time-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 6px; padding: 4px 10px; margin-top: 8px;
+    font-family: 'Orbitron', sans-serif; font-size: 11px; color: var(--accent);
+  }
+  .time-badge.green { background: rgba(0,255,136,0.1); border-color: rgba(0,255,136,0.2); color: var(--accent3); }
+  .time-badge.gray { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); color: var(--text2); }
+  .recess-chip {
+    background: rgba(255,170,0,0.1); border: 1px solid rgba(255,170,0,0.3);
+    border-radius: 8px; padding: 10px 14px; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600; color: var(--warn);
+  }
+  .teacher-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--text2);
+  }
+  .day-selector {
+    display: flex; gap: 6px; margin-bottom: 16px; overflow-x: auto;
+    padding-bottom: 4px; scrollbar-width: none;
+  }
+  .day-selector::-webkit-scrollbar { display: none; }
+  .day-chip {
+    flex-shrink: 0; padding: 6px 14px;
+    border-radius: 20px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text2);
+    font-family: 'Rajdhani', sans-serif; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px;
+  }
+  .day-chip.active {
+    background: var(--accent); border-color: var(--accent);
+    color: #000; box-shadow: 0 0 15px rgba(0,212,255,0.4);
+  }
+  .full-schedule { margin-top: 4px; }
+  .schedule-row {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .schedule-row:last-child { border-bottom: none; }
+  .sched-time {
+    font-family: 'Orbitron', sans-serif; font-size: 9px; color: var(--text2);
+    min-width: 64px; padding-top: 2px; letter-spacing: 0.5px;
+  }
+  .sched-class {
+    flex: 1; font-size: 13px; font-weight: 600; line-height: 1.3;
+  }
+  .sched-class.current { color: var(--accent); }
+  .sched-class.recess-text { color: var(--warn); font-style: italic; }
+
+  /* ─── PAGE: TAREAS ─── */
+  .task-add-btn {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none; border-radius: 12px; cursor: pointer;
+    font-family: 'Rajdhani', sans-serif; font-size: 15px; font-weight: 700;
+    color: #000; letter-spacing: 1px; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: var(--glow); transition: all 0.2s;
+  }
+  .task-add-btn:active { transform: scale(0.98); }
+  .task-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; margin-bottom: 10px;
+    transition: all 0.2s; position: relative;
+  }
+  .task-item.done { opacity: 0.4; }
+  .task-item.done .task-title { text-decoration: line-through; }
+  .task-item-header { display: flex; align-items: flex-start; gap: 10px; }
+  .task-check {
+    width: 22px; height: 22px; border-radius: 6px;
+    border: 2px solid var(--border); background: transparent;
+    cursor: pointer; flex-shrink: 0; display: flex; align-items: center;
+    justify-content: center; transition: all 0.2s; margin-top: 1px;
+  }
+  .task-item.done .task-check {
+    background: var(--accent3); border-color: var(--accent3); color: #000;
+  }
+  .task-info { flex: 1; }
+  .task-title { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+  .task-meta { font-size: 11px; color: var(--text2); display: flex; gap: 8px; flex-wrap: wrap; }
+  .task-subject-chip {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+    background: rgba(0,212,255,0.12); color: var(--accent); border: 1px solid rgba(0,212,255,0.2);
+  }
+  .task-due {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 11px; color: var(--warn);
+  }
+  .task-delete {
+    background: transparent; border: none; cursor: pointer;
+    color: var(--text2); font-size: 16px; padding: 2px; line-height: 1;
+  }
+  .task-desc { font-size: 12px; color: var(--text2); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); line-height: 1.5; }
+  .empty-state {
+    text-align: center; padding: 40px 20px;
+    color: var(--text2); font-size: 14px;
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(0,0,0,0.8); backdrop-filter: blur(6px);
+    display: flex; align-items: flex-end;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal-sheet {
+    width: 100%; background: var(--bg3);
+    border-radius: 20px 20px 0 0;
+    padding: 20px 16px 36px;
+    border-top: 1px solid var(--border);
+    transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.32,0.72,0,1);
+    max-height: 92vh; overflow-y: auto;
+  }
+  .modal-overlay.open .modal-sheet { transform: translateY(0); }
+  .modal-handle {
+    width: 36px; height: 4px; background: var(--border);
+    border-radius: 99px; margin: 0 auto 20px;
+  }
+  .modal-title {
+    font-family: 'Orbitron', sans-serif; font-size: 14px;
+    font-weight: 700; color: var(--accent); letter-spacing: 1px;
+    margin-bottom: 20px;
+  }
+  .form-group { margin-bottom: 14px; }
+  .form-label {
+    font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--text2); margin-bottom: 6px; display: block; font-weight: 600;
+  }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; color: var(--text);
+    font-family: 'Rajdhani', sans-serif; font-size: 15px; font-weight: 500;
+    outline: none; transition: border-color 0.2s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea { resize: none; min-height: 90px; line-height: 1.5; }
+  .form-select option { background: var(--bg3); }
+  .btn-primary {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none; border-radius: 12px; cursor: pointer;
+    font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 700;
+    color: #000; letter-spacing: 1px; margin-top: 8px;
+    box-shadow: var(--glow); transition: all 0.2s;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-secondary {
+    width: 100%; padding: 12px;
+    background: transparent; border: 1px solid var(--border);
+    border-radius: 12px; cursor: pointer;
+    font-family: 'Rajdhani', sans-serif; font-size: 15px; font-weight: 600;
+    color: var(--text2); letter-spacing: 0.5px; margin-top: 8px;
+  }
+
+  /* ─── PAGE: CALENDARIO ─── */
+  .cal-header {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+  }
+  .cal-nav-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--card);
+    cursor: pointer; color: var(--text); font-size: 16px;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+  }
+  .cal-nav-btn:active { background: var(--accent); color: #000; border-color: var(--accent); }
+  .cal-month-year {
+    flex: 1; text-align: center;
+    font-family: 'Orbitron', sans-serif; font-size: 13px;
+    font-weight: 700; color: var(--text); letter-spacing: 1px;
+  }
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; }
+  .cal-dow {
+    text-align: center; padding: 6px 2px;
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    color: var(--text2); text-transform: uppercase;
+  }
+  .cal-cell {
+    aspect-ratio: 1; border-radius: 8px; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start; padding-top: 5px;
+    cursor: pointer; transition: all 0.15s; position: relative;
+    font-size: 13px; font-weight: 600; color: var(--text);
+  }
+  .cal-cell:empty { cursor: default; }
+  .cal-cell:not(:empty):hover { background: rgba(0,212,255,0.1); }
+  .cal-cell.today {
+    background: rgba(0,212,255,0.15); color: var(--accent);
+    border: 1px solid rgba(0,212,255,0.4);
+    box-shadow: 0 0 12px rgba(0,212,255,0.15);
+  }
+  .cal-cell.has-event::after {
+    content: ''; position: absolute; bottom: 4px;
+    width: 4px; height: 4px; border-radius: 50%;
+    background: var(--accent3); box-shadow: 0 0 6px var(--accent3);
+  }
+  .cal-cell.selected { background: var(--accent); color: #000; }
+  .cal-cell.selected::after { background: #000; box-shadow: none; }
+  .cal-events-panel {
+    margin-top: 16px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+  }
+  .cal-events-header {
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    font-size: 12px; font-weight: 700; letter-spacing: 1px;
+    color: var(--text2); text-transform: uppercase;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .cal-event-item {
+    padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .cal-event-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px;
+  }
+  .cal-event-text { flex: 1; font-size: 13px; font-weight: 600; }
+  .cal-event-time { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .cal-event-del { background: none; border: none; cursor: pointer; color: var(--text2); font-size: 14px; }
+  .add-event-btn {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none; cursor: pointer; color: #000; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 10px rgba(0,212,255,0.3);
+  }
+
+  /* ─── PAGE: USUARIOS ─── */
+  .profile-header {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px; margin-bottom: 16px; position: relative;
+  }
+  .profile-avatar-wrap { position: relative; cursor: pointer; margin-bottom: 12px; }
+  .profile-avatar {
+    width: 90px; height: 90px; border-radius: 50%;
+    border: 3px solid var(--accent); object-fit: cover;
+    box-shadow: 0 0 30px rgba(0,212,255,0.3);
+    background: var(--bg3); display: flex; align-items: center; justify-content: center;
+    font-size: 36px; color: var(--text2);
+  }
+  .avatar-edit-badge {
+    position: absolute; bottom: 2px; right: 2px;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); color: #000; font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--bg);
+  }
+  .profile-name {
+    font-family: 'Orbitron', sans-serif; font-size: 17px;
+    font-weight: 700; color: var(--text); letter-spacing: 1px;
+    text-align: center; cursor: pointer;
+  }
+  .profile-group {
+    font-size: 12px; color: var(--accent); letter-spacing: 2px;
+    text-transform: uppercase; margin-top: 4px;
+  }
+  .section-title {
+    font-family: 'Orbitron', sans-serif; font-size: 10px;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text2); margin-bottom: 10px; margin-top: 4px;
+    padding-left: 4px;
+  }
+  .cred-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; margin-bottom: 8px;
+    display: flex; gap: 12px; align-items: center;
+  }
+  .cred-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+    background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.15);
+  }
+  .cred-info { flex: 1; min-width: 0; }
+  .cred-service { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+  .cred-user { font-size: 12px; color: var(--text2); }
+  .cred-pass { font-size: 12px; font-family: monospace; color: var(--accent3); letter-spacing: 2px; }
+  .cred-actions { display: flex; gap: 6px; }
+  .cred-btn {
+    width: 30px; height: 30px; border-radius: 8px;
+    border: 1px solid var(--border); background: transparent;
+    cursor: pointer; color: var(--text2); font-size: 13px;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+  }
+  .cred-btn:active { background: var(--accent); color: #000; border-color: var(--accent); }
+  .toast {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-10px);
+    background: var(--accent); color: #000; padding: 10px 20px;
+    border-radius: 20px; font-weight: 700; font-size: 13px; letter-spacing: 0.5px;
+    z-index: 9000; opacity: 0; transition: all 0.3s; pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ─── SCAN LINE EFFECT ─── */
+  body::after {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9998;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+  }
+
+  /* Color vars for event dots */
+  .dot-blue { background: var(--accent); }
+  .dot-green { background: var(--accent3); }
+  .dot-orange { background: var(--warn); }
+  .dot-red { background: var(--danger); }
+  .dot-purple { background: #a855f7; }
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-hexgrid"></div>
+  <div class="loader-logo">Powered by</div>
+  <div class="loader-title">ICEBOUND<br>INTERACTIVE</div>
+  <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <div class="app-header">
+    <div class="app-header-icon">🎓</div>
+    <div class="app-header-text">
+      <h1>CONALEP 2203</h1>
+      <p>SISTEMA ESCOLAR</p>
+    </div>
+    <div class="header-time" id="headerTime">--:--</div>
+  </div>
+
+  <div class="pages">
+    <!-- PAGE: CLASE -->
+    <div class="page active" id="page-clase">
+      <div class="day-selector" id="daySelector"></div>
+      <div id="recessBanner"></div>
+      <div id="clasePrev"></div>
+      <div id="claseNow"></div>
+      <div id="claseNext"></div>
+      <div class="card">
+        <div class="card-label">📋 Horario completo del día</div>
+        <div class="full-schedule" id="fullSchedule"></div>
+      </div>
+    </div>
+
+    <!-- PAGE: TAREAS -->
+    <div class="page" id="page-tareas">
+      <button class="task-add-btn" onclick="openTaskModal()">
+        <span>＋</span> NUEVA TAREA
+      </button>
+      <div id="taskList"></div>
+    </div>
+
+    <!-- PAGE: CALENDARIO -->
+    <div class="page" id="page-calendario">
+      <div class="cal-header">
+        <button class="cal-nav-btn" onclick="changeMonth(-1)">‹</button>
+        <div class="cal-month-year" id="calMonthYear"></div>
+        <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="cal-grid">
+        <div class="cal-dow">Dom</div><div class="cal-dow">Lun</div>
+        <div class="cal-dow">Mar</div><div class="cal-dow">Mié</div>
+        <div class="cal-dow">Jue</div><div class="cal-dow">Vie</div>
+        <div class="cal-dow">Sáb</div>
+        <div id="calCells"></div>
+      </div>
+      <div class="cal-events-panel">
+        <div class="cal-events-header">
+          <span id="calEventsTitle">Eventos</span>
+          <button class="add-event-btn" onclick="openEventModal()">＋</button>
+        </div>
+        <div id="calEventsList"></div>
+      </div>
+    </div>
+
+    <!-- PAGE: USUARIO -->
+    <div class="page" id="page-usuario">
+      <div class="profile-header">
+        <div class="profile-avatar-wrap" onclick="pickAvatar()">
+          <div class="profile-avatar" id="profileAvatar">👤</div>
+          <div class="avatar-edit-badge">✏️</div>
+          <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="handleAvatar(event)">
+        </div>
+        <div class="profile-name" id="profileName" onclick="editName()">Tu Nombre</div>
+        <div class="profile-group">Salón 2203 · CONALEP</div>
+      </div>
+      <div class="section-title">🔐 Usuarios y contraseñas</div>
+      <button class="task-add-btn" onclick="openCredModal()">＋ AGREGAR CREDENCIAL</button>
+      <div id="credList"></div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" onclick="switchPage('clase',this)">
+      <div class="nav-icon">📚</div>
+      <span>Clase</span>
+    </button>
+    <button class="nav-btn" onclick="switchPage('tareas',this)">
+      <div class="nav-icon">✅</div>
+      <div class="nav-badge" id="taskBadge">0</div>
+      <span>Tareas</span>
+    </button>
+    <button class="nav-btn" onclick="switchPage('calendario',this)">
+      <div class="nav-icon">📅</div>
+      <span>Calendario</span>
+    </button>
+    <button class="nav-btn" onclick="switchPage('usuario',this)">
+      <div class="nav-icon">👤</div>
+      <span>Usuario</span>
+    </button>
+  </div>
+</div>
+
+<!-- MODAL: TAREA -->
+<div class="modal-overlay" id="taskModal" onclick="closeModalOnBg(event,'taskModal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">NUEVA TAREA</div>
+    <div class="form-group">
+      <label class="form-label">Título *</label>
+      <input class="form-input" id="tTitulo" placeholder="Ej. Investigación sobre algoritmos..." maxlength="80">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Materia</label>
+      <select class="form-select" id="tMateria">
+        <option value="">Seleccionar materia...</option>
+        <option>Manejo de lógica de programación</option>
+        <option>Inglés II</option>
+        <option>Cultura digital II</option>
+        <option>Pensamiento matemático II</option>
+        <option>Pensamiento filosófico II</option>
+        <option>Lengua y comunicación II</option>
+        <option>Mantenimiento de equipo de cómputo básico</option>
+        <option>Formación socioemocional II</option>
+        <option>Aplicación de matemáticas discretas</option>
+        <option>Ciencias naturales y tecnología II</option>
+        <option>Ciencias sociales II</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Descripción / Notas</label>
+      <textarea class="form-textarea" id="tDesc" placeholder="Detalles, instrucciones del profesor..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Fecha de entrega</label>
+      <input class="form-input" id="tFecha" type="date">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Prioridad</label>
+      <select class="form-select" id="tPrioridad">
+        <option value="normal">Normal</option>
+        <option value="alta">Alta 🔥</option>
+        <option value="urgente">Urgente ⚠️</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="saveTask()">GUARDAR TAREA</button>
+    <button class="btn-secondary" onclick="closeModal('taskModal')">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL: EVENTO -->
+<div class="modal-overlay" id="eventModal" onclick="closeModalOnBg(event,'eventModal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">NUEVO EVENTO</div>
+    <div class="form-group">
+      <label class="form-label">Título *</label>
+      <input class="form-input" id="eTitulo" placeholder="Ej. Examen de matemáticas...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Descripción</label>
+      <textarea class="form-textarea" id="eDesc" placeholder="Notas adicionales..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Hora (opcional)</label>
+      <input class="form-input" id="eHora" type="time">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Color</label>
+      <select class="form-select" id="eColor">
+        <option value="blue">Azul (Info)</option>
+        <option value="green">Verde (Entrega)</option>
+        <option value="orange">Naranja (Examen)</option>
+        <option value="red">Rojo (Urgente)</option>
+        <option value="purple">Morado (Personal)</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="saveEvent()">GUARDAR EVENTO</button>
+    <button class="btn-secondary" onclick="closeModal('eventModal')">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL: CREDENCIAL -->
+<div class="modal-overlay" id="credModal" onclick="closeModalOnBg(event,'credModal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">NUEVA CREDENCIAL</div>
+    <div class="form-group">
+      <label class="form-label">Servicio / Plataforma *</label>
+      <input class="form-input" id="cServicio" placeholder="Ej. SEMS, Gmail, Moodle...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Usuario / Correo</label>
+      <input class="form-input" id="cUsuario" placeholder="usuario@ejemplo.com">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Contraseña</label>
+      <input class="form-input" id="cPass" type="password" placeholder="••••••••">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Emoji / Ícono</label>
+      <input class="form-input" id="cIcon" placeholder="🎓 (pega un emoji)" maxlength="4">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notas</label>
+      <input class="form-input" id="cNota" placeholder="PIN, matrícula, etc.">
+    </div>
+    <button class="btn-primary" onclick="saveCredential()">GUARDAR</button>
+    <button class="btn-secondary" onclick="closeModal('credModal')">Cancelar</button>
+  </div>
+</div>
+
+<script>
+// ─── HORARIO ───────────────────────────────────────────────────────────────
+// Tiempos en formato 24h (tarde): 14:10 = 2:10 PM, 20:45 = 8:45 PM
+const SCHEDULE = {
+  0: [ // Lunes
+    {s:'14:10',e:'15:00',c:'Manejo de lógica de programación'},
+    {s:'15:00',e:'16:00',c:'Manejo de lógica de programación'},
+    {s:'15:30',e:'16:00',c:'RECESO',recess:true},
+    {s:'16:00',e:'17:00',c:'Pensamiento filosófico II'},
+    {s:'17:00',e:'18:00',c:'Lengua y comunicación II'},
+    {s:'18:00',e:'19:00',c:'Lengua y comunicación II'},
+    {s:'19:00',e:'20:00',c:'Mantenimiento de equipo de cómputo básico'},
+    {s:'20:00',e:'20:45',c:'Mantenimiento de equipo de cómputo básico'},
+  ],
+  1: [ // Martes
+    {s:'14:10',e:'15:00',c:'Manejo de lógica de programación'},
+    {s:'15:00',e:'16:05',c:'Manejo de lógica de programación'},
+    {s:'15:30',e:'16:05',c:'RECESO',recess:true},
+    {s:'16:00',e:'17:00',c:'Inglés II'},
+    {s:'17:00',e:'18:00',c:'Inglés II'},
+    {s:'18:00',e:'19:00',c:'Pensamiento matemático II: Introducción al álgebra'},
+    {s:'19:00',e:'20:00',c:'Aplicación de matemáticas discretas'},
+    {s:'20:00',e:'20:45',c:'Mantenimiento de equipo de cómputo básico'},
+  ],
+  2: [ // Miércoles
+    {s:'14:10',e:'15:00',c:'Manejo de lógica de programación'},
+    {s:'15:00',e:'16:00',c:'Manejo de lógica de programación'},
+    {s:'15:45',e:'16:15',c:'RECESO',recess:true},
+    {s:'16:00',e:'17:00',c:'Pensamiento matemático II: Introducción al álgebra'},
+    {s:'17:00',e:'18:00',c:'Mantenimiento de equipo de cómputo básico'},
+    {s:'18:00',e:'19:00',c:'Formación socioemocional II'},
+    {s:'19:00',e:'20:00',c:'Ciencias naturales y tecnología II: El poder de la energía'},
+    {s:'20:00',e:'20:45',c:'Ciencias sociales II. Organización, relaciones económicas y sociales'},
+  ],
+  3: [ // Jueves
+    {s:'14:10',e:'15:00',c:'Inglés II'},
+    {s:'14:45',e:'15:15',c:'RECESO',recess:true},
+    {s:'15:00',e:'16:00',c:'Pensamiento matemático II: Introducción al álgebra'},
+    {s:'16:00',e:'17:00',c:'Pensamiento filosófico II'},
+    {s:'17:00',e:'18:00',c:'Ciencias naturales y tecnología II: El poder de la energía'},
+    {s:'18:00',e:'19:00',c:'Formación socioemocional II'},
+    {s:'19:00',e:'20:00',c:'Mantenimiento de equipo de cómputo básico'},
+    {s:'20:00',e:'20:45',c:'Ciencias naturales y tecnología II: El poder de la energía'},
+  ],
+  4: [ // Viernes
+    {s:'14:10',e:'15:00',c:'Cultura digital II'},
+    {s:'14:45',e:'15:15',c:'RECESO',recess:true},
+    {s:'15:00',e:'16:00',c:'Ciencias naturales y tecnología II: El poder de la energía'},
+    {s:'16:00',e:'17:00',c:'Pensamiento matemático II: Introducción al álgebra'},
+    {s:'17:00',e:'18:00',c:'Aplicación de matemáticas discretas'},
+    {s:'18:00',e:'19:00',c:'Pensamiento filosófico II'},
+    {s:'19:00',e:'20:00',c:'Aplicación de matemáticas discretas'},
+    {s:'20:00',e:'20:45',c:'Aplicación de matemáticas discretas'},
+  ],
+};
+
+const TEACHERS = {
+  'Cultura digital II': 'Joyce Alexa Álvarez Bustos',
+  'Manejo de lógica de programación': 'Leonel García Lozano',
+  'Pensamiento filosófico II': 'Liliana...',
+  'Lengua y comunicación II': 'Sandra Edith Aguila Fierro',
+  'Mantenimiento de equipo de cómputo básico': 'T.A. Guillermo Rubio Arriaga',
+  'Inglés II': 'Sergio Escobedo',
+  'Pensamiento matemático II: Introducción al álgebra': 'Fernanda Monserrat Ramírez Muñoz',
+  'Formación socioemocional II': 'Sandra Edith Aguila Fierro',
+  'Aplicación de matemáticas discretas': 'Jessica Priscila Aguirre García',
+  'Ciencias naturales y tecnología II: El poder de la energía': 'G. F. B. Ramiro Morales Galindo',
+  'Ciencias sociales II. Organización, relaciones económicas y sociales': 'T. A. Silverio Alejandro Sotelo Hernández',
+};
+
+const DAY_NAMES = ['Lunes','Martes','Miércoles','Jueves','Viernes'];
+const MONTHS_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let selectedDay = null;
+let calYear, calMonth, calSelectedDate = null;
+let credShowPass = {};
+
+function ls(key, def) {
+  try { const v = localStorage.getItem(key); return v !== null ? JSON.parse(v) : def; } catch { return def; }
+}
+function ss(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+
+// ─── LOADER ─────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const loader = document.getElementById('loader');
+    loader.classList.add('loader-fade-out');
+    setTimeout(() => {
+      loader.style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      initApp();
+    }, 500);
+  }, 5000);
+});
+
+function initApp() {
+  const now = new Date();
+  const jsDay = now.getDay(); // 0=Sun,1=Mon...
+  // convert to 0=Mon..4=Fri
+  const weekDay = jsDay >= 1 && jsDay <= 5 ? jsDay - 1 : 0;
+  selectedDay = weekDay;
+  renderDaySelector();
+  renderClase();
+  updateHeaderTime();
+  setInterval(updateHeaderTime, 30000);
+  const today = now;
+  calYear = today.getFullYear();
+  calMonth = today.getMonth();
+  calSelectedDate = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  renderCalendar();
+  renderTasks();
+  renderCredentials();
+  loadProfile();
+}
+
+function updateHeaderTime() {
+  const n = new Date();
+  const h = String(n.getHours()).padStart(2,'0');
+  const m = String(n.getMinutes()).padStart(2,'0');
+  document.getElementById('headerTime').textContent = `${h}:${m}`;
+}
+
+// ─── NAVIGATION ─────────────────────────────────────────────────────────────
+function switchPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='clase') renderClase();
+}
+
+// ─── DAY SELECTOR ───────────────────────────────────────────────────────────
+function renderDaySelector() {
+  const c = document.getElementById('daySelector');
+  c.innerHTML = '';
+  const now = new Date(); const jd = now.getDay();
+  const today = jd >= 1 && jd <= 5 ? jd - 1 : -1;
+  DAY_NAMES.forEach((d,i) => {
+    const chip = document.createElement('div');
+    chip.className = 'day-chip' + (i===selectedDay?' active':'');
+    chip.textContent = d + (i===today?' •':'');
+    chip.onclick = () => { selectedDay = i; renderDaySelector(); renderClase(); };
+    c.appendChild(chip);
+  });
+}
+
+function parseTime(t) {
+  const [h,m] = t.split(':').map(Number);
+  return h * 60 + (m||0);
+}
+function fmtTime(t) {
+  let [h,m] = t.split(':').map(Number);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const h12 = h > 12 ? h - 12 : (h === 0 ? 12 : h);
+  return h12 + ':' + String(m).padStart(2,'0') + ' ' + ampm;
+}
+
+function getClasses(dayIdx) {
+  return (SCHEDULE[dayIdx] || []).filter(c => !c.recess);
+}
+
+function getRecess(dayIdx) {
+  return (SCHEDULE[dayIdx] || []).find(c => c.recess);
+}
+
+function renderClase() {
+  const now = new Date();
+  const jd = now.getDay();
+  const isToday = jd >= 1 && jd <= 5 && (jd-1 === selectedDay);
+  const curMin = now.getHours() * 60 + now.getMinutes();
+  const classes = getClasses(selectedDay);
+  const recess = getRecess(selectedDay);
+
+  // Recess banner
+  const rb = document.getElementById('recessBanner');
+  if (recess && isToday) {
+    const rs = parseTime(recess.s), re = parseTime(recess.e);
+    if (curMin >= rs && curMin < re) {
+      rb.innerHTML = `<div class="recess-chip">☕ RECESO · ${fmtTime(recess.s)} - ${fmtTime(recess.e)}</div>`;
+    } else { rb.innerHTML = ''; }
+  } else { rb.innerHTML = ''; }
+
+  // Find current, prev, next
+  let prevIdx = -1, currIdx = -1, nextIdx = -1;
+  if (isToday) {
+    for (let i = 0; i < classes.length; i++) {
+      const cs = parseTime(classes[i].s), ce = parseTime(classes[i].e);
+      if (curMin >= cs && curMin < ce) { currIdx = i; break; }
+    }
+    if (currIdx === -1) {
+      // find next
+      for (let i = 0; i < classes.length; i++) {
+        if (curMin < parseTime(classes[i].s)) { nextIdx = i; prevIdx = i > 0 ? i-1 : -1; break; }
+      }
+      if (nextIdx === -1 && classes.length > 0) prevIdx = classes.length - 1; // after school
+    } else {
+      prevIdx = currIdx > 0 ? currIdx - 1 : -1;
+      nextIdx = currIdx < classes.length - 1 ? currIdx + 1 : -1;
+    }
+  }
+
+  // Render cards
+  const prevEl = document.getElementById('clasePrev');
+  const nowEl = document.getElementById('claseNow');
+  const nextEl = document.getElementById('claseNext');
+
+  function classCard(cls, label, cssClass, badgeClass) {
+    if (!cls) return '';
+    const teacher = TEACHERS[cls.c] || '';
+    return `<div class="card ${cssClass}">
+      <div class="card-label">${label}</div>
+      <div class="card-title">${cls.c}</div>
+      ${teacher ? `<div class="teacher-row">👨‍🏫 ${teacher}</div>` : ''}
+      <div class="time-badge ${badgeClass}">🕐 ${fmtTime(cls.s)} – ${fmtTime(cls.e)}</div>
+    </div>`;
+  }
+
+  if (isToday && currIdx !== -1) {
+    prevEl.innerHTML = prevIdx >= 0 ? classCard(classes[prevIdx],'⏮ Clase anterior','clase-prev','gray') : '';
+    nowEl.innerHTML = classCard(classes[currIdx],'▶ EN CURSO AHORA','clase-now','');
+    nextEl.innerHTML = nextIdx >= 0 ? classCard(classes[nextIdx],'⏭ Siguiente clase','clase-next','green') : '<div class="card" style="text-align:center;color:var(--text2)">🎉 Última clase del día</div>';
+  } else if (!isToday) {
+    prevEl.innerHTML = '';
+    nowEl.innerHTML = `<div class="card" style="border-color:var(--accent2)"><div class="card-label">📅 Horario de ${DAY_NAMES[selectedDay]}</div><div class="card-title" style="color:var(--text2);font-size:14px">Selecciona el día para ver su horario completo abajo</div></div>`;
+    nextEl.innerHTML = '';
+  } else {
+    // today but outside hours
+    prevEl.innerHTML = prevIdx >= 0 ? classCard(classes[prevIdx],'⏮ Última clase del día','clase-prev','gray') : '';
+    nowEl.innerHTML = `<div class="card"><div class="card-label">🌙 Sin clases en este momento</div><div class="card-title" style="font-size:14px;color:var(--text2)">No hay clases activas ahora</div></div>`;
+    nextEl.innerHTML = nextIdx >= 0 ? classCard(classes[nextIdx],'⏭ Próxima clase','clase-next','green') : '';
+  }
+
+  // Full schedule
+  const fs = document.getElementById('fullSchedule');
+  const allSlots = SCHEDULE[selectedDay] || [];
+  // sort by time
+  const sorted = [...allSlots].sort((a,b) => parseTime(a.s) - parseTime(b.s));
+  fs.innerHTML = sorted.map(sl => {
+    const isCurr = isToday && currIdx !== -1 && sl === classes[currIdx];
+    const isRec = sl.recess;
+    return `<div class="schedule-row">
+      <div class="sched-time">${fmtTime(sl.s)}–${fmtTime(sl.e)}</div>
+      <div class="sched-class ${isCurr?'current':''} ${isRec?'recess-text':''}">${isRec?'☕ RECESO':sl.c}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── TASKS ──────────────────────────────────────────────────────────────────
+function openTaskModal() {
+  document.getElementById('tTitulo').value = '';
+  document.getElementById('tMateria').value = '';
+  document.getElementById('tDesc').value = '';
+  document.getElementById('tFecha').value = '';
+  document.getElementById('tPrioridad').value = 'normal';
+  document.getElementById('taskModal').classList.add('open');
+}
+
+function saveTask() {
+  const title = document.getElementById('tTitulo').value.trim();
+  if (!title) { showToast('⚠️ Escribe un título'); return; }
+  const tasks = ls('tasks', []);
+  tasks.push({
+    id: Date.now(),
+    title,
+    materia: document.getElementById('tMateria').value,
+    desc: document.getElementById('tDesc').value.trim(),
+    fecha: document.getElementById('tFecha').value,
+    prioridad: document.getElementById('tPrioridad').value,
+    done: false,
+    createdAt: Date.now()
+  });
+  ss('tasks', tasks);
+  closeModal('taskModal');
+  renderTasks();
+  showToast('✅ Tarea guardada');
+}
+
+function renderTasks() {
+  const tasks = ls('tasks', []);
+  const list = document.getElementById('taskList');
+  const pending = tasks.filter(t => !t.done);
+  const badge = document.getElementById('taskBadge');
+  if (pending.length > 0) {
+    badge.style.display = 'flex';
+    badge.textContent = pending.length;
+  } else badge.style.display = 'none';
+
+  if (!tasks.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📝</div><p>No hay tareas aún.<br>Agrega una tarea pendiente.</p></div>`;
+    return;
+  }
+  const sorted = [...tasks].sort((a,b) => {
+    if(a.done !== b.done) return a.done ? 1 : -1;
+    if(a.fecha && b.fecha) return a.fecha.localeCompare(b.fecha);
+    return b.createdAt - a.createdAt;
+  });
+  list.innerHTML = sorted.map(t => {
+    const prioColors = {alta:'var(--warn)',urgente:'var(--danger)',normal:'var(--accent)'};
+    const col = prioColors[t.prioridad] || 'var(--accent)';
+    const dateStr = t.fecha ? new Date(t.fecha+'T12:00').toLocaleDateString('es-MX',{weekday:'short',month:'short',day:'numeric'}) : '';
+    return `<div class="task-item ${t.done?'done':''}" id="task-${t.id}">
+      <div class="task-item-header">
+        <div class="task-check" onclick="toggleTask(${t.id})">${t.done?'✓':''}</div>
+        <div class="task-info">
+          <div class="task-title">${t.title}</div>
+          <div class="task-meta">
+            ${t.materia ? `<span class="task-subject-chip">${t.materia}</span>` : ''}
+            ${t.fecha ? `<span class="task-due">📅 ${dateStr}</span>` : ''}
+            ${t.prioridad !== 'normal' ? `<span style="color:${col};font-size:10px;font-weight:700;letter-spacing:0.5px">${t.prioridad.toUpperCase()}</span>` : ''}
+          </div>
+        </div>
+        <button class="task-delete" onclick="deleteTask(${t.id})">🗑</button>
+      </div>
+      ${t.desc ? `<div class="task-desc">${t.desc}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function toggleTask(id) {
+  const tasks = ls('tasks', []);
+  const t = tasks.find(t => t.id === id);
+  if (t) { t.done = !t.done; ss('tasks', tasks); renderTasks(); }
+}
+
+function deleteTask(id) {
+  ss('tasks', ls('tasks', []).filter(t => t.id !== id));
+  renderTasks();
+  showToast('🗑 Tarea eliminada');
+}
+
+// ─── CALENDAR ───────────────────────────────────────────────────────────────
+function changeMonth(dir) {
+  calMonth += dir;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const monthYear = document.getElementById('calMonthYear');
+  monthYear.textContent = `${MONTHS_ES[calMonth]} ${calYear}`;
+  const cells = document.getElementById('calCells');
+  const events = ls('calEvents', {});
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const first = new Date(calYear, calMonth, 1).getDay();
+  const days = new Date(calYear, calMonth+1, 0).getDate();
+  let html = '';
+  for (let i = 0; i < first; i++) html += '<div class="cal-cell"></div>';
+  for (let d = 1; d <= days; d++) {
+    const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = ds === todayStr;
+    const isSel = ds === calSelectedDate;
+    const hasEv = events[ds] && events[ds].length > 0;
+    html += `<div class="cal-cell ${isToday?'today':''} ${isSel&&!isToday?'selected':''} ${hasEv?'has-event':''}" onclick="selectDate('${ds}')">${d}</div>`;
+  }
+  cells.innerHTML = html;
+  renderCalendarEvents();
+}
+
+function selectDate(ds) {
+  calSelectedDate = ds;
+  renderCalendar();
+}
+
+function renderCalendarEvents() {
+  const events = ls('calEvents', {});
+  const title = document.getElementById('calEventsTitle');
+  const list = document.getElementById('calEventsList');
+  if (!calSelectedDate) { title.textContent = 'Eventos'; list.innerHTML = ''; return; }
+  const d = new Date(calSelectedDate+'T12:00');
+  title.textContent = d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
+  const evs = events[calSelectedDate] || [];
+  if (!evs.length) {
+    list.innerHTML = `<div class="empty-state" style="padding:20px"><p style="font-size:13px">Sin eventos este día</p></div>`;
+    return;
+  }
+  list.innerHTML = evs.map((ev,i) => `
+    <div class="cal-event-item">
+      <div class="cal-event-dot dot-${ev.color||'blue'}"></div>
+      <div style="flex:1">
+        <div class="cal-event-text">${ev.title}</div>
+        ${ev.hora ? `<div class="cal-event-time">🕐 ${ev.hora}</div>` : ''}
+        ${ev.desc ? `<div class="cal-event-time" style="margin-top:2px">${ev.desc}</div>` : ''}
+      </div>
+      <button class="cal-event-del" onclick="deleteEvent('${calSelectedDate}',${i})">🗑</button>
+    </div>`).join('');
+}
+
+function openEventModal() {
+  document.getElementById('eTitulo').value = '';
+  document.getElementById('eDesc').value = '';
+  document.getElementById('eHora').value = '';
+  document.getElementById('eColor').value = 'blue';
+  document.getElementById('eventModal').classList.add('open');
+}
+
+function saveEvent() {
+  const title = document.getElementById('eTitulo').value.trim();
+  if (!title) { showToast('⚠️ Escribe un título'); return; }
+  if (!calSelectedDate) { showToast('⚠️ Selecciona una fecha'); closeModal('eventModal'); return; }
+  const events = ls('calEvents', {});
+  if (!events[calSelectedDate]) events[calSelectedDate] = [];
+  events[calSelectedDate].push({
+    title,
+    desc: document.getElementById('eDesc').value.trim(),
+    hora: document.getElementById('eHora').value,
+    color: document.getElementById('eColor').value,
+  });
+  ss('calEvents', events);
+  closeModal('eventModal');
+  renderCalendar();
+  showToast('📅 Evento guardado');
+}
+
+function deleteEvent(date, idx) {
+  const events = ls('calEvents', {});
+  if (events[date]) { events[date].splice(idx, 1); ss('calEvents', events); }
+  renderCalendar();
+  showToast('🗑 Evento eliminado');
+}
+
+// ─── CREDENTIALS ────────────────────────────────────────────────────────────
+function openCredModal() {
+  document.getElementById('cServicio').value = '';
+  document.getElementById('cUsuario').value = '';
+  document.getElementById('cPass').value = '';
+  document.getElementById('cIcon').value = '🔑';
+  document.getElementById('cNota').value = '';
+  document.getElementById('credModal').classList.add('open');
+}
+
+function saveCredential() {
+  const svc = document.getElementById('cServicio').value.trim();
+  if (!svc) { showToast('⚠️ Escribe el nombre del servicio'); return; }
+  const creds = ls('credentials', []);
+  creds.push({
+    id: Date.now(),
+    service: svc,
+    user: document.getElementById('cUsuario').value.trim(),
+    pass: document.getElementById('cPass').value,
+    icon: document.getElementById('cIcon').value.trim() || '🔑',
+    nota: document.getElementById('cNota').value.trim(),
+  });
+  ss('credentials', creds);
+  closeModal('credModal');
+  renderCredentials();
+  showToast('🔐 Credencial guardada');
+}
+
+function renderCredentials() {
+  const creds = ls('credentials', []);
+  const list = document.getElementById('credList');
+  if (!creds.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">🔐</div><p>Sin credenciales guardadas.<br>Agrega tus usuarios y contraseñas.</p></div>`;
+    return;
+  }
+  list.innerHTML = creds.map(c => {
+    const show = credShowPass[c.id];
+    const passDisplay = show ? c.pass : '••••••••';
+    return `<div class="cred-item">
+      <div class="cred-icon">${c.icon||'🔑'}</div>
+      <div class="cred-info">
+        <div class="cred-service">${c.service}</div>
+        ${c.user ? `<div class="cred-user">👤 ${c.user}</div>` : ''}
+        ${c.pass ? `<div class="cred-pass">${passDisplay}</div>` : ''}
+        ${c.nota ? `<div class="cred-user" style="margin-top:2px">📝 ${c.nota}</div>` : ''}
+      </div>
+      <div class="cred-actions">
+        ${c.pass ? `<button class="cred-btn" onclick="togglePass(${c.id})" title="${show?'Ocultar':'Mostrar'}">${show?'🙈':'👁'}</button>` : ''}
+        <button class="cred-btn" onclick="copyPass(${c.id})" title="Copiar contraseña">📋</button>
+        <button class="cred-btn" onclick="deleteCred(${c.id})" title="Eliminar">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function togglePass(id) {
+  credShowPass[id] = !credShowPass[id];
+  renderCredentials();
+}
+
+function copyPass(id) {
+  const c = ls('credentials',[]).find(c => c.id===id);
+  if (c && c.pass) {
+    navigator.clipboard.writeText(c.pass).then(() => showToast('📋 Contraseña copiada')).catch(() => showToast('⚠️ No se pudo copiar'));
+  }
+}
+
+function deleteCred(id) {
+  ss('credentials', ls('credentials',[]).filter(c => c.id!==id));
+  delete credShowPass[id];
+  renderCredentials();
+  showToast('🗑 Credencial eliminada');
+}
+
+// ─── PROFILE ────────────────────────────────────────────────────────────────
+function loadProfile() {
+  const name = ls('profileName', null);
+  if (name) document.getElementById('profileName').textContent = name;
+  const avatar = ls('profileAvatar', null);
+  if (avatar) {
+    const el = document.getElementById('profileAvatar');
+    el.style.backgroundImage = `url(${avatar})`;
+    el.style.backgroundSize = 'cover';
+    el.textContent = '';
+  }
+}
+
+function editName() {
+  const cur = document.getElementById('profileName').textContent;
+  const newName = prompt('Tu nombre:', cur);
+  if (newName && newName.trim()) {
+    document.getElementById('profileName').textContent = newName.trim();
+    ss('profileName', newName.trim());
+  }
+}
+
+function pickAvatar() {
+  document.getElementById('avatarInput').click();
+}
+
+function handleAvatar(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const data = ev.target.result;
+    ss('profileAvatar', data);
+    const el = document.getElementById('profileAvatar');
+    el.style.backgroundImage = `url(${data})`;
+    el.style.backgroundSize = 'cover';
+    el.textContent = '';
+    showToast('📸 Foto actualizada');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ─── MODAL UTILS ────────────────────────────────────────────────────────────
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function closeModalOnBg(e, id) {
+  if (e.target === document.getElementById(id)) closeModal(id);
+}
+
+// ─── TOAST ──────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+
+<script>
+// ─── PWA MANIFEST (inline) ──────────────────────────────────────────────────
+const manifest = {
+  name: "CONALEP 2203",
+  short_name: "2203",
+  description: "Sistema escolar Salón 2203 CONALEP",
+  start_url: ".",
+  display: "standalone",
+  orientation: "portrait",
+  background_color: "#050a14",
+  theme_color: "#050a14",
+  icons: [
+    {
+      src: "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='80' fill='%23050a14'/><text x='256' y='340' text-anchor='middle' font-size='280' font-family='serif'>🎓</text><rect x='40' y='420' width='432' height='4' rx='2' fill='%2300d4ff'/></svg>`),
+      sizes: "512x512",
+      type: "image/svg+xml",
+      purpose: "any maskable"
+    }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+const manifestURL = URL.createObjectURL(blob);
+document.getElementById('manifest-link').href = manifestURL;
+
+// ─── SERVICE WORKER (inline via blob) ──────────────────────────────────────
+const swCode = `
+const CACHE = 'conalep2203-v1';
+const FONTS = [
+  'https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap'
+];
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(CACHE).then(c => c.addAll(FONTS).catch(()=>{}))
+  );
+  self.skipWaiting();
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys =>
+    Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+  ));
+  self.clients.claim();
+});
+self.addEventListener('fetch', e => {
+  e.respondWith(
+    caches.match(e.request).then(cached => cached || fetch(e.request).catch(() =>
+      new Response('<h2 style="font-family:sans-serif;text-align:center;margin-top:40px;color:#00d4ff">📡 Sin conexión<br><small style="color:#aaa">La app funciona offline</small></h2>', {headers:{'Content-Type':'text/html'}})
+    ))
+  );
+});
+`;
+if ('serviceWorker' in navigator) {
+  const swBlob = new Blob([swCode], {type:'application/javascript'});
+  const swURL = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swURL, {scope: '/'})
+    .then(() => console.log('SW registrado'))
+    .catch(err => console.log('SW error:', err));
+}
+
+// ─── INSTALL PROMPT ─────────────────────────────────────────────────────────
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Show install banner after loader
+  setTimeout(() => {
+    if (deferredPrompt) showInstallBanner();
+  }, 6500);
+});
+
+function showInstallBanner() {
+  const banner = document.createElement('div');
+  banner.id = 'installBanner';
+  banner.innerHTML = `
+    <div style="
+      position:fixed;bottom:72px;left:12px;right:12px;z-index:8000;
+      background:linear-gradient(135deg,#0d1a2e,#0f1e3a);
+      border:1px solid #00d4ff;border-radius:16px;padding:14px 16px;
+      display:flex;align-items:center;gap:12px;
+      box-shadow:0 0 30px rgba(0,212,255,0.25);
+      animation:slideUp 0.4s cubic-bezier(.32,.72,0,1) forwards;
+    ">
+      <div style="font-size:28px">📲</div>
+      <div style="flex:1">
+        <div style="font-family:Orbitron,sans-serif;font-size:11px;font-weight:700;color:#00d4ff;letter-spacing:1px">INSTALAR APP</div>
+        <div style="font-size:12px;color:#7090b0;margin-top:2px">Agrégala a tu pantalla de inicio</div>
+      </div>
+      <button onclick="installApp()" style="
+        background:linear-gradient(135deg,#0088cc,#00d4ff);
+        border:none;border-radius:10px;padding:8px 14px;
+        font-family:Rajdhani,sans-serif;font-size:13px;font-weight:700;
+        color:#000;cursor:pointer;letter-spacing:0.5px;
+      ">INSTALAR</button>
+      <button onclick="document.getElementById('installBanner').remove()" style="
+        background:transparent;border:none;cursor:pointer;color:#7090b0;font-size:18px;padding:2px;
+      ">✕</button>
+    </div>
+    <style>@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}</style>
+  `;
+  document.body.appendChild(banner);
+}
+
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(r => {
+    deferredPrompt = null;
+    const b = document.getElementById('installBanner');
+    if(b) b.remove();
+    if(r.outcome === 'accepted') showToast('✅ ¡App instalada correctamente!');
+  });
+}
+
+window.addEventListener('appinstalled', () => {
+  showToast('🎉 ¡CONALEP 2203 instalada!');
+});
+</script>
+</body>
+</html>
